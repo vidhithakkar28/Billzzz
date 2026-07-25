@@ -1,0 +1,56 @@
+services:
+  - name: billzzz
+    type: web
+    runtime: node
+    plan: free
+    buildCommand: pnpm install && pnpm build
+    startCommand: pnpm start
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_UPI_ID
+        sync: false
+      - key: ADMIN_CONTACT_EMAIL
+        sync: false
+      - key: ADMIN_CONTACT_WHATSAPP
+        sync: false
+
+  - name: billzzz-overdue-check
+    type: cron
+    runtime: node
+    schedule: "0 20 * * *"
+    buildCommand: "echo skip"
+    startCommand: >-
+      curl -sf -X POST "$APP_URL/api/cron/overdue-check" -H "x-cron-secret: $CRON_SECRET"
+    envVars:
+      - key: APP_URL
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+
+  - name: billzzz-recurring-invoices
+    type: cron
+    runtime: node
+    schedule: "5 20 * * *"
+    buildCommand: "echo skip"
+    startCommand: >-
+      curl -sf -X POST "$APP_URL/api/cron/recurring-invoices" -H "x-cron-secret: $CRON_SECRET"
+    envVars:
+      - key: APP_URL
+        sync: false
+      - key: CRON_SECRET
+        sync: false

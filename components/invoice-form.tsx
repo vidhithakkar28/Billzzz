@@ -171,7 +171,7 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
                 <Input
                   type="number"
                   min="0"
-                  step="0.01"
+                  step="1"
                   value={line.quantity}
                   onChange={(e) => updateLine(index, { quantity: Number(e.target.value) })}
                   required
@@ -247,22 +247,22 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
         <div className="ml-auto max-w-xs space-y-1 rounded-md border border-slate-200 p-4 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-500">Subtotal</span>
-            <span>{formatCurrency(calc.subtotal)}</span>
+            <span className="text-slate-900">{formatCurrency(calc.subtotal)}</span>
           </div>
           {calc.isInterstate ? (
             <div className="flex justify-between">
               <span className="text-slate-500">IGST</span>
-              <span>{formatCurrency(calc.igstTotal)}</span>
+              <span className="text-slate-900">{formatCurrency(calc.igstTotal)}</span>
             </div>
           ) : (
             <>
               <div className="flex justify-between">
                 <span className="text-slate-500">CGST</span>
-                <span>{formatCurrency(calc.cgstTotal)}</span>
+                <span className="text-slate-900">{formatCurrency(calc.cgstTotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">SGST</span>
-                <span>{formatCurrency(calc.sgstTotal)}</span>
+                <span className="text-slate-900">{formatCurrency(calc.sgstTotal)}</span>
               </div>
             </>
           )}

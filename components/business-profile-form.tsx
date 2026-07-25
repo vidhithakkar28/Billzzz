@@ -53,23 +53,54 @@ export function BusinessProfileForm({ business }: { business: Business | null })
       </section>
 
       <section className="space-y-4">
+        <h2 className="text-sm font-semibold text-slate-900">UPI payments</h2>
+        <div>
+          <Label htmlFor="upi_id">UPI ID</Label>
+          <Input id="upi_id" name="upi_id" placeholder="yourname@okhdfcbank" defaultValue={business?.upi_id ?? ""} />
+          <p className="mt-1 text-xs text-slate-400">
+            Shown as a scannable QR code (and a tap-to-pay link) on invoice emails, WhatsApp messages, PDFs, and the
+            payment page — customers pay directly to this UPI ID from their own bank app.
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-4">
         <h2 className="text-sm font-semibold text-slate-900">Bank details (shown on invoice footer)</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="bank_account_name">Account holder name</Label>
-            <Input id="bank_account_name" name="bank_account_name" defaultValue={business?.bank_account_name ?? ""} />
+            <Input
+              id="bank_account_name"
+              name="bank_account_name"
+              placeholder="Full name, e.g. Ramesh Shantilal"
+              defaultValue={business?.bank_account_name ?? ""}
+            />
           </div>
           <div>
             <Label htmlFor="bank_name">Bank name</Label>
-            <Input id="bank_name" name="bank_name" defaultValue={business?.bank_name ?? ""} />
+            <Input id="bank_name" name="bank_name" placeholder="e.g. HDFC Bank" defaultValue={business?.bank_name ?? ""} />
           </div>
           <div>
             <Label htmlFor="bank_account_number">Account number</Label>
-            <Input id="bank_account_number" name="bank_account_number" defaultValue={business?.bank_account_number ?? ""} />
+            <Input
+              id="bank_account_number"
+              name="bank_account_number"
+              inputMode="numeric"
+              pattern="\d{9,18}"
+              placeholder="9-18 digits"
+              defaultValue={business?.bank_account_number ?? ""}
+            />
           </div>
           <div>
             <Label htmlFor="bank_ifsc">IFSC code</Label>
-            <Input id="bank_ifsc" name="bank_ifsc" defaultValue={business?.bank_ifsc ?? ""} />
+            <Input
+              id="bank_ifsc"
+              name="bank_ifsc"
+              placeholder="e.g. HDFC0001234"
+              pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"
+              className="uppercase"
+              defaultValue={business?.bank_ifsc ?? ""}
+            />
           </div>
         </div>
       </section>

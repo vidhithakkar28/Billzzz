@@ -1,4 +1,4 @@
-import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
 import { stateNameFromCode } from "@/lib/gst/states";
 import { amountToWordsINR } from "@/lib/numberToWords";
 import type { InvoiceDocumentData } from "@/lib/invoice-data";
@@ -26,13 +26,22 @@ const styles = StyleSheet.create({
   totalsRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
   totalsFinalRow: { flexDirection: "row", justifyContent: "space-between", paddingTop: 4, marginTop: 4, borderTopWidth: 1, borderTopColor: "#1e293b", borderTopStyle: "solid" },
   footer: { marginTop: 24, paddingTop: 12, borderTopWidth: 1, borderTopColor: "#e2e8f0", borderTopStyle: "solid" },
+  footerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  qrBox: { alignItems: "center", gap: 3 },
+  qrImage: { width: 70, height: 70 },
 });
 
 function formatMoney(n: number): string {
   return new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 }
 
-export function InvoiceDocument({ invoice, business, customer, lines }: InvoiceDocumentData) {
+export function InvoiceDocument({
+  invoice,
+  business,
+  customer,
+  lines,
+  upiQrDataUrl,
+}: InvoiceDocumentData & { upiQrDataUrl?: string | null }) {
   const isInterstate = invoice.is_interstate;
 
   return (
@@ -128,13 +137,28 @@ export function InvoiceDocument({ invoice, business, customer, lines }: InvoiceD
           </View>
         )}
 
-        {(business.bank_account_number || business.bank_ifsc) && (
+        {(business.bank_account_number || business.bank_ifsc || upiQrDataUrl) && (
           <View style={styles.footer}>
-            <Text style={styles.sectionTitle}>Bank details</Text>
-            {business.bank_account_name && <Text style={styles.small}>Account name: {business.bank_account_name}</Text>}
-            {business.bank_name && <Text style={styles.small}>Bank: {business.bank_name}</Text>}
-            {business.bank_account_number && <Text style={styles.small}>Account #: {business.bank_account_number}</Text>}
-            {business.bank_ifsc && <Text style={styles.small}>IFSC: {business.bank_ifsc}</Text>}
+            <View style={styles.footerRow}>
+              <View>
+                {(business.bank_account_number || business.bank_ifsc) && (
+                  <>
+                    <Text style={styles.sectionTitle}>Bank details</Text>
+                    {business.bank_account_name && <Text style={styles.small}>Account name: {business.bank_account_name}</Text>}
+                    {business.bank_name && <Text style={styles.small}>Bank: {business.bank_name}</Text>}
+                    {business.bank_account_number && <Text style={styles.small}>Account #: {business.bank_account_number}</Text>}
+                    {business.bank_ifsc && <Text style={styles.small}>IFSC: {business.bank_ifsc}</Text>}
+                  </>
+                )}
+              </View>
+              {upiQrDataUrl && (
+                <View style={styles.qrBox}>
+                  {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image, not an HTML img; no alt prop exists */}
+                  <Image style={styles.qrImage} src={upiQrDataUrl} />
+                  <Text style={styles.small}>Scan to pay via UPI</Text>
+                </View>
+              )}
+            </View>
           </View>
         )}
 

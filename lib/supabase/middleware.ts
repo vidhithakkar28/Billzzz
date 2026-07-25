@@ -4,7 +4,11 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/login", "/signup", "/pay", "/api/webhooks", "/api/cron"];
 
 function isPublicPath(pathname: string) {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+  // The UPI QR image is scoped by invoice UUID (same access model as /pay)
+  // and needs to load unauthenticated on the public payment page.
+  if (pathname.endsWith("/upi-qr")) return true;
+  return false;
 }
 
 export async function updateSession(request: NextRequest) {

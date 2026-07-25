@@ -3,9 +3,9 @@ import type { Database } from "@/types/database";
 
 /**
  * Service-role client that bypasses RLS. Only for trusted server contexts with
- * no logged-in user: the Razorpay webhook and the cron routes (both verify a
- * signature/shared secret before doing anything). Never import this in
- * user-facing request paths.
+ * no logged-in user: the cron routes (verify a shared secret) and the public
+ * UPI QR route (scoped by invoice UUID, same access model as /pay). Never
+ * import this in user-facing request paths.
  */
 export function createServiceClient() {
   return createSupabaseClient<Database>(

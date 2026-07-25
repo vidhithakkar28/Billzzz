@@ -16,7 +16,7 @@ import { RecordPaymentForm } from "@/components/record-payment-form";
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireBusiness();
+  const business = await requireBusiness();
   const supabase = await createClient();
 
   const [{ data: invoice }, { data: lines }, { data: payments }] = await Promise.all([
@@ -27,7 +27,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
   if (!invoice) notFound();
 
-  const customer = (invoice as unknown as { customer: { name: string; email: string | null; gstin: string | null; address: string | null; state_code: string } }).customer;
+  const customer = (invoice as unknown as { customer: { name: string; email: string | null; phone: string | null; gstin: string | null; address: string | null; state_code: string } }).customer;
   const balanceDue = Number(invoice.grand_total) - Number(invoice.amount_paid);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const shareUrl = `${appUrl}/pay/${invoice.id}`;
@@ -67,17 +67,14 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             <InvoiceActions
               invoiceId={invoice.id}
               customerEmail={customer?.email ?? null}
+              customerPhone={customer?.phone ?? null}
+              invoiceNumber={invoice.invoice_number}
+              grandTotal={invoice.grand_total}
+              balanceDue={balanceDue}
               shareUrl={shareUrl}
-              hasPaymentLink={!!invoice.razorpay_payment_link_url}
+              businessName={business.name}
+              upiId={business.upi_id}
             />
-            {invoice.razorpay_payment_link_url && (
-              <p className="mt-2 text-xs text-slate-500">
-                Razorpay link:{" "}
-                <a href={invoice.razorpay_payment_link_url} target="_blank" rel="noreferrer" className="underline">
-                  {invoice.razorpay_payment_link_url}
-                </a>
-              </p>
-            )}
           </CardContent>
         </Card>
       )}
@@ -123,22 +120,22 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             <CardContent className="space-y-1 text-sm">
               <div className="flex justify-between">
                 <span className="text-slate-500">Subtotal</span>
-                <span>{formatCurrency(invoice.subtotal)}</span>
+                <span className="text-slate-900">{formatCurrency(invoice.subtotal)}</span>
               </div>
               {invoice.is_interstate ? (
                 <div className="flex justify-between">
                   <span className="text-slate-500">IGST</span>
-                  <span>{formatCurrency(invoice.igst_total)}</span>
+                  <span className="text-slate-900">{formatCurrency(invoice.igst_total)}</span>
                 </div>
               ) : (
                 <>
                   <div className="flex justify-between">
                     <span className="text-slate-500">CGST</span>
-                    <span>{formatCurrency(invoice.cgst_total)}</span>
+                    <span className="text-slate-900">{formatCurrency(invoice.cgst_total)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">SGST</span>
-                    <span>{formatCurrency(invoice.sgst_total)}</span>
+                    <span className="text-slate-900">{formatCurrency(invoice.sgst_total)}</span>
                   </div>
                 </>
               )}

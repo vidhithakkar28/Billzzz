@@ -1,5 +1,5 @@
 export type InvoiceStatus = "draft" | "sent" | "partially_paid" | "paid" | "overdue";
-export type PaymentMethod = "cash" | "upi" | "bank_transfer" | "razorpay" | "other";
+export type PaymentMethod = "cash" | "upi" | "bank_transfer" | "other";
 export type RecurrenceInterval = "weekly" | "monthly" | "quarterly" | "yearly";
 
 // Every row/table shape below uses `type` (not `interface`) on purpose: interfaces
@@ -22,6 +22,9 @@ export type Business = {
   bank_name: string | null;
   invoice_prefix: string;
   next_invoice_seq: number;
+  upi_id: string | null;
+  access_until: string;
+  plan: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -69,8 +72,6 @@ export type Invoice = {
   igst_total: number;
   grand_total: number;
   amount_paid: number;
-  razorpay_payment_link_id: string | null;
-  razorpay_payment_link_url: string | null;
   is_recurring: boolean;
   recurrence_interval: RecurrenceInterval | null;
   next_recurrence_date: string | null;
@@ -107,6 +108,17 @@ export type Payment = {
   created_at: string;
 };
 
+export type SubscriptionPayment = {
+  id: string;
+  business_id: string;
+  amount: number;
+  plan: string | null;
+  paid_on: string;
+  extends_access_to: string;
+  notes: string | null;
+  created_at: string;
+};
+
 export type InvoiceWithRelations = Invoice & {
   customer: Customer;
   invoice_line_items: InvoiceLineItem[];
@@ -130,11 +142,10 @@ export type PublicInvoicePayload = {
     | "igst_total"
     | "grand_total"
     | "amount_paid"
-    | "razorpay_payment_link_url"
   >;
   business: Pick<
     Business,
-    "name" | "logo_url" | "gstin" | "address" | "bank_account_name" | "bank_account_number" | "bank_ifsc" | "bank_name"
+    "name" | "logo_url" | "gstin" | "address" | "bank_account_name" | "bank_account_number" | "bank_ifsc" | "bank_name" | "upi_id"
   >;
   customer: Pick<Customer, "name" | "gstin" | "address">;
   line_items: Array<
@@ -146,8 +157,7 @@ export type PublicInvoicePayload = {
 };
 
 // Minimal Database type for the Supabase client generic. Hand-written (not
-// `supabase gen types`) since there is no live project to generate against yet;
-// keep in sync with supabase/migrations/0001_init.sql.
+// `supabase gen types`) — keep in sync with supabase/migrations/*.sql.
 export type Database = {
   public: {
     Tables: {
@@ -157,6 +167,7 @@ export type Database = {
       invoices: { Row: Invoice; Insert: Partial<Invoice> & { business_id: string; customer_id: string }; Update: Partial<Invoice>; Relationships: [] };
       invoice_line_items: { Row: InvoiceLineItem; Insert: Partial<InvoiceLineItem> & { invoice_id: string; description: string; hsn_sac_code: string; quantity: number; rate: number; gst_rate: number }; Update: Partial<InvoiceLineItem>; Relationships: [] };
       payments: { Row: Payment; Insert: Partial<Payment> & { invoice_id: string; amount: number; method: PaymentMethod }; Update: Partial<Payment>; Relationships: [] };
+      subscription_payments: { Row: SubscriptionPayment; Insert: Partial<SubscriptionPayment> & { business_id: string; amount: number; extends_access_to: string }; Update: Partial<SubscriptionPayment>; Relationships: [] };
     };
     Views: Record<string, never>;
     Functions: {

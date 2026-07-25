@@ -1,14 +1,14 @@
-# GST Invoicing
+# Billzzz
 
-Standalone GST-compliant invoicing tool for Indian freelancers, consultants, and small businesses. Built per `InvoiceGST_PRD_Workflow.pdf`: invoice creation, CGST/SGST/IGST calculation, PDF generation, email delivery, payment tracking (manual + Razorpay), and a GSTR-1-style export. No ledgers/double-entry accounting — invoicing only.
+Standalone GST-compliant invoicing tool for Indian freelancers, consultants, and small businesses. Built per `InvoiceGST_PRD_Workflow.pdf`: invoice creation, CGST/SGST/IGST calculation, PDF generation, email delivery, UPI QR payments, WhatsApp sharing, and a GSTR-1-style export. No ledgers/double-entry accounting — invoicing only.
 
 ## Stack
 
-- **Next.js 16** (App Router, TypeScript) on Vercel
+- **Next.js 16** (App Router, TypeScript) on Render
 - **Supabase** (Postgres + Auth) — one business per login, row-level security scoped to `auth.uid()`
 - **@react-pdf/renderer** for invoice PDFs
 - **Resend** for emailing invoices
-- **Razorpay** Payment Links + webhook for online payment tracking
+- **UPI QR codes + deep links** (`qrcode` package) for online payments — no payment gateway account needed
 - **exceljs** for the GSTR-1 Excel export
 - **Vitest** for the GST calculation engine and other pure-function tests
 
@@ -34,7 +34,7 @@ App runs at http://localhost:3000.
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (server-only, never expose to the client)
-3. In the SQL Editor, run `supabase/migrations/0001_init.sql` once. It creates all tables, row-level security policies (multi-tenancy: `businesses.id = auth.users.id`), and two RPCs:
+3. In the SQL Editor, run every file in `supabase/migrations/` in order (`0001` through `0004`). `0002` added per-business Razorpay columns, `0003` removes them in favor of a `upi_id` column once the product moved to UPI-based payments, `0004` adds the `access_until`/`plan` billing columns and the `subscription_payments` table (see sections below). Between them the migrations create all tables, row-level security policies (multi-tenancy: `businesses.id = auth.users.id`), and two RPCs:
    - `next_invoice_number()` — atomically allocates the next sequential invoice number per business.
    - `get_invoice_for_payment(uuid)` — powers the public `/pay/[invoiceId]` share link without exposing other businesses' data.
 4. In **Authentication → Providers**, email/password is enabled by default — no extra config needed for the MVP.
@@ -45,22 +45,45 @@ App runs at http://localhost:3000.
 2. Create an API key → `RESEND_API_KEY`.
 3. Set `RESEND_FROM_EMAIL` to a verified sender address.
 
-## 4. Configure Razorpay (optional — online payment links)
+## 4. Online payments — UPI, not a payment gateway (important)
 
-1. Create an account at [razorpay.com](https://razorpay.com), grab **test mode** keys from Settings → API Keys → `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`.
-2. Add a webhook (Settings → Webhooks) pointing to `https://<your-domain>/api/webhooks/razorpay`, subscribed to the `payment_link.paid` event. Copy the webhook secret → `RAZORPAY_WEBHOOK_SECRET`.
-3. If these env vars are unset, the app still works — the "Create Razorpay link" button on an invoice will just error, and manual payment recording covers the rest.
+This is a **multi-tenant** app, and the product deliberately does *not* integrate a payment gateway (Razorpay, Stripe, etc.) with one shared platform account — that would route every business's customer payments into one account, which is a real legal/settlement problem for a SaaS product, not just a config choice.
 
-## 5. Environment variables
+Instead, each business sets their own **UPI ID** (e.g. `name@okhdfcbank`) in Settings → Business Profile. No account creation, no KYC, no fees, no env var — it's just a plain text field. From that:
+- Every finalized invoice gets a scannable UPI QR code (embedded in the PDF, shown on the invoice detail page, and on the public `/pay/[invoiceId]` page) plus a `upi://pay` deep link that opens the customer's own GPay/PhonePe/Paytm pre-filled with the amount.
+- The WhatsApp share message includes the same UPI link directly.
 
-See `.env.example` for the full list. `CRON_SECRET` is a value you make up — it's the shared secret the two cron routes check for.
+The trade-off vs. a gateway: there's no webhook, so **payments aren't auto-reconciled** — the business still records payment manually (Invoices → Record payment) once they see it land in their bank/UPI app, exactly like recording a cash or bank-transfer payment.
 
-## 6. Deploy
+## 5. Admin panel & billing (the SaaS-selling side)
 
-- **App**: push to GitHub, import into Vercel, set the same env vars in the Vercel project settings. `NEXT_PUBLIC_APP_URL` should be your production URL (used in email links and Razorpay callback URLs).
-- **Cron jobs** (Render free tier, or any scheduler that can hit an HTTPS endpoint with a header):
-  - Daily: `POST https://<your-domain>/api/cron/overdue-check` with header `x-cron-secret: <CRON_SECRET>` — flips Sent/Partially Paid invoices past due into Overdue.
-  - Daily: `POST https://<your-domain>/api/cron/recurring-invoices` with the same header — clones due recurring invoice templates into new drafts for review.
+Billzzz-as-a-product has its own billing, separate from the UPI payments businesses collect from *their* customers (section 4). This is deliberately **manual for v1**: no recurring billing gateway, no auto-charging.
+
+- Every business gets a **7-day free trial** starting when they complete their business profile. `businesses.access_until` is the single field that drives it.
+- After it lapses, the dashboard **hard-locks** (redirects to `/subscription-expired`) — they see instructions to pay you via UPI and a way to say they've paid.
+- You collect that payment yourself (UPI/bank transfer, same as any small vendor), then go to `/admin` — visible only to the login matching `ADMIN_EMAIL` — and hit "Record payment" on that business: amount, plan, how many days to extend. It logs to `subscription_payments` and pushes `access_until` forward (stacks on top of remaining time if they renew early, doesn't discard it).
+- The admin's own account is exempt from lockout, so a status bug can never lock you out of your own tool.
+
+Set `ADMIN_EMAIL` to your login email, and `ADMIN_UPI_ID` / `ADMIN_CONTACT_EMAIL` / `ADMIN_CONTACT_WHATSAPP` to whatever you want shown to a business on the trial-expired page.
+
+This intentionally isn't automated recurring billing — that's a real gateway integration (e.g. Razorpay Subscriptions) worth building once you have enough paying customers that manual tracking becomes the bottleneck, not before.
+
+## 6. Environment variables
+
+See `.env.example` for the full list. `CRON_SECRET` is a value you make up — it's the shared secret the two cron routes check for. Nothing UPI-related needs an env var; it's all configured per-business in the app itself.
+
+## 7. Deploy (Render)
+
+This repo includes a [`render.yaml`](render.yaml) Blueprint that provisions the web app plus both cron jobs in one go.
+
+1. Push this repo to GitHub (private or public).
+2. In the Render dashboard: **New → Blueprint**, connect the repo. Render reads `render.yaml` and proposes three services: `billzzz` (web), `billzzz-overdue-check` and `billzzz-recurring-invoices` (cron jobs).
+3. It'll prompt you for every `sync: false` env var per service. For `billzzz` (the web service), fill in the same values as `.env.local`, except:
+   - `NEXT_PUBLIC_APP_URL` — leave a placeholder for the first deploy (you don't know the Render URL yet), then update it to the real `https://billzzz-xxxx.onrender.com` (or your custom domain) once the service is live, and redeploy.
+4. For the two cron job services, set `APP_URL` to that same production URL and `CRON_SECRET` to the identical value used on the web service.
+5. Each business sets their own UPI ID in-app afterward — nothing payments-related needs setting at the Render/env-var level.
+
+Render's free web service tier spins down after periods of inactivity — the first request after idling will be slow (cold start) while it spins back up.
 
 ## Scripts
 
@@ -75,23 +98,26 @@ pnpm test     # Vitest — GST engine, GSTIN validation, invoice numbering, numb
 
 `pnpm test` fully covers the compliance-critical pure logic (GST tax-split engine, GSTIN format validation, invoice number formatting, INR amount-to-words) with no external dependencies required.
 
-Everything that depends on a live Supabase project, Resend account, or Razorpay keys (auth flows, RLS, PDF rendering in-browser, email delivery, payment webhooks) has **not** been exercised end-to-end in this environment, since none of those accounts exist yet. Once you complete steps 2–4 above, smoke-test the golden path locally with `pnpm dev`: sign up → complete business profile → add a customer and an item → create and finalize an invoice → download the PDF → send the email → record a payment.
+Everything that depends on a live Supabase project or Resend account (auth flows, RLS, PDF rendering in-browser, email delivery) has been smoke-tested against real data, not just synthetic pings — see the conversation history for specifics. The golden path: sign up → complete business profile (with a UPI ID) → add a customer and an item → create and finalize an invoice → download the PDF (has the UPI QR) → send the email → share via WhatsApp → record a payment.
 
 ## Project structure
 
 ```
 app/                        Next.js routes (App Router)
   (dashboard)/               Authenticated pages: dashboard, invoices, customers, items, settings, reports
-  api/                        API routes: PDF, email send, Razorpay link + webhook, GSTR-1 export, cron jobs
-  pay/[invoiceId]/            Public, unauthenticated payment/share page
+  admin/                      Admin-only page (ADMIN_EMAIL match): all businesses, access status, record payment
+  subscription-expired/       Hard-lockout page shown once trial/paid access lapses
+  api/                        API routes: PDF, email send, UPI QR image, GSTR-1 export, cron jobs
+  pay/[invoiceId]/            Public, unauthenticated payment/share page (UPI QR + bank details)
 components/                  UI components (shared kit in components/ui, feature components at top level)
 lib/
   gst/                        Tax-split calculation engine, GSTIN validation, state/rate reference data
-  actions/                    Server Actions (auth, business, customers, items, invoices)
+  actions/                    Server Actions (auth, business, customers, items, invoices, admin)
   supabase/                   Browser/server/service Supabase clients + middleware session refresh
   pdf/                        react-pdf invoice template + renderer
   email/                      Resend integration
-  razorpay/                   Razorpay client + webhook signature verification
+  upi.ts / upi-qr.ts           UPI VPA validation + deep-link builder (client-safe) / QR PNG generation (server-only)
+  admin.ts / subscription.ts   Admin email check / trial+billing access-date math
   export/                     GSTR-1 report builder + Excel writer
 supabase/migrations/          SQL schema, RLS policies, RPC functions
 tests/                        Vitest unit tests

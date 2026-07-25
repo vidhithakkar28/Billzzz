@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { stateNameFromCode } from "@/lib/gst/states";
 import { formatCurrency } from "@/lib/utils";
+import { buildUpiUri } from "@/lib/upi";
 import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -18,6 +19,14 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
   const payload = data as unknown as PublicInvoicePayload;
   const { invoice, business, customer, line_items } = payload;
   const balanceDue = Number(invoice.grand_total) - Number(invoice.amount_paid);
+  const upiUri = business.upi_id && balanceDue > 0
+    ? buildUpiUri({
+        vpa: business.upi_id,
+        payeeName: business.name,
+        amount: balanceDue,
+        note: `Invoice ${invoice.invoice_number ?? ""}`.trim(),
+      })
+    : null;
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-10">
@@ -92,15 +101,20 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
           </CardContent>
         </Card>
 
-        {balanceDue > 0 && invoice.razorpay_payment_link_url && (
-          <a
-            href={invoice.razorpay_payment_link_url}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ className: "w-full" })}
-          >
-            Pay {formatCurrency(balanceDue)} now
-          </a>
+        {upiUri && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Pay via UPI</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center gap-3 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/invoices/${invoice.id}/upi-qr`} alt="UPI payment QR code" width={200} height={200} />
+              <p className="text-sm text-slate-500">Scan with any UPI app (GPay/PhonePe/Paytm) to pay {formatCurrency(balanceDue)}.</p>
+              <a href={upiUri} className={buttonVariants({ className: "w-full sm:hidden" })}>
+                Pay {formatCurrency(balanceDue)} with UPI app
+              </a>
+            </CardContent>
+          </Card>
         )}
 
         {business.bank_account_number && (

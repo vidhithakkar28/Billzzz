@@ -28,7 +28,7 @@ export function LoginForm() {
       </Button>
       <p className="text-center text-sm text-slate-500">
         No account?{" "}
-        <Link href="/signup" className="font-medium text-slate-900 underline-offset-4 hover:underline">
+        <Link href="/signup" className="font-medium text-accent underline-offset-4 hover:underline">
           Sign up
         </Link>
       </p>
