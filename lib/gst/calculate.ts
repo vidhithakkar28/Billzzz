@@ -4,6 +4,7 @@ export interface LineItemInput {
   itemId?: string;
   description: string;
   hsnSacCode: string;
+  unit?: string;
   quantity: number;
   rate: number;
   gstRate: number;

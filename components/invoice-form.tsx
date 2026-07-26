@@ -39,6 +39,7 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
           itemId: l.item_id ?? undefined,
           description: l.description,
           hsnSacCode: l.hsn_sac_code,
+          unit: l.unit,
           quantity: Number(l.quantity),
           rate: Number(l.rate),
           gstRate: Number(l.gst_rate),
@@ -82,6 +83,7 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
       itemId: item.id,
       description: item.name,
       hsnSacCode: item.hsn_sac_code,
+      unit: item.unit,
       rate: Number(item.price),
       gstRate: Number(item.gst_rate),
     });
@@ -139,7 +141,7 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
         <div className="space-y-3">
           {lines.map((line, index) => (
             <div key={index} className="grid grid-cols-12 gap-2 rounded-md border border-slate-200 p-3">
-              <div className="col-span-12 sm:col-span-3">
+              <div className="col-span-12 sm:col-span-2">
                 <Label className="text-xs">Catalog item</Label>
                 <Select value={line.itemId ?? ""} onChange={(e) => applyCatalogItem(index, e.target.value)}>
                   <option value="">Custom...</option>
@@ -158,7 +160,7 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
                   required
                 />
               </div>
-              <div className="col-span-6 sm:col-span-2">
+              <div className="col-span-4 sm:col-span-2">
                 <Label className="text-xs">HSN/SAC *</Label>
                 <Input
                   value={line.hsnSacCode}
@@ -166,7 +168,15 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
                   required
                 />
               </div>
-              <div className="col-span-3 sm:col-span-1">
+              <div className="col-span-4 sm:col-span-1">
+                <Label className="text-xs">Unit</Label>
+                <Input
+                  value={line.unit}
+                  placeholder="unit"
+                  onChange={(e) => updateLine(index, { unit: e.target.value })}
+                />
+              </div>
+              <div className="col-span-4 sm:col-span-1">
                 <Label className="text-xs">Qty *</Label>
                 <Input
                   type="number"
@@ -177,7 +187,7 @@ export function InvoiceForm({ businessStateCode, customers, items, invoice, exis
                   required
                 />
               </div>
-              <div className="col-span-3 sm:col-span-1">
+              <div className="col-span-6 sm:col-span-1">
                 <Label className="text-xs">Rate *</Label>
                 <Input
                   type="number"

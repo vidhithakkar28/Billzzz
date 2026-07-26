@@ -86,6 +86,7 @@ export type InvoiceLineItem = {
   item_id: string | null;
   description: string;
   hsn_sac_code: string;
+  unit: string;
   quantity: number;
   rate: number;
   gst_rate: number;
@@ -151,7 +152,7 @@ export type PublicInvoicePayload = {
   line_items: Array<
     Pick<
       InvoiceLineItem,
-      "description" | "hsn_sac_code" | "quantity" | "rate" | "gst_rate" | "taxable_value" | "cgst" | "sgst" | "igst" | "line_total"
+      "description" | "hsn_sac_code" | "unit" | "quantity" | "rate" | "gst_rate" | "taxable_value" | "cgst" | "sgst" | "igst" | "line_total"
     >
   >;
 };

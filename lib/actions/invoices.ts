@@ -19,6 +19,7 @@ interface RawLineItem {
   quantity: number;
   rate: number;
   gstRate: number;
+  unit?: string;
 }
 
 function parseLineItems(raw: string): LineItemInput[] {
@@ -38,6 +39,7 @@ function parseLineItems(raw: string): LineItemInput[] {
     quantity: Number(line.quantity),
     rate: Number(line.rate),
     gstRate: Number(line.gstRate),
+    unit: String(line.unit || "unit").trim() || "unit",
   }));
 }
 
@@ -126,6 +128,7 @@ export async function saveInvoiceDraft(
     item_id: line.itemId || null,
     description: line.description,
     hsn_sac_code: line.hsnSacCode,
+    unit: line.unit || "unit",
     quantity: line.quantity,
     rate: line.rate,
     gst_rate: line.gstRate,

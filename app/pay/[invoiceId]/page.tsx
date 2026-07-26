@@ -49,6 +49,7 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
                 <TableRow>
                   <TableHead>Description</TableHead>
                   <TableHead>Qty</TableHead>
+                  <TableHead>Unit</TableHead>
                   <TableHead>Rate</TableHead>
                   <TableHead>Amount</TableHead>
                 </TableRow>
@@ -58,6 +59,7 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
                   <TableRow key={i}>
                     <TableCell>{line.description}</TableCell>
                     <TableCell>{line.quantity}</TableCell>
+                    <TableCell>{line.unit}</TableCell>
                     <TableCell>{formatCurrency(line.rate)}</TableCell>
                     <TableCell>{formatCurrency(line.line_total)}</TableCell>
                   </TableRow>

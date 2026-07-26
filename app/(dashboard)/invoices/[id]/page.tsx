@@ -91,6 +91,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
                   <TableHead>Description</TableHead>
                   <TableHead>HSN/SAC</TableHead>
                   <TableHead>Qty</TableHead>
+                  <TableHead>Unit</TableHead>
                   <TableHead>Rate</TableHead>
                   <TableHead>GST</TableHead>
                   <TableHead>Amount</TableHead>
@@ -102,6 +103,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
                     <TableCell className="font-medium text-slate-900">{line.description}</TableCell>
                     <TableCell className="text-slate-500">{line.hsn_sac_code}</TableCell>
                     <TableCell className="text-slate-500">{line.quantity}</TableCell>
+                    <TableCell className="text-slate-500">{line.unit}</TableCell>
                     <TableCell className="text-slate-500">{formatCurrency(line.rate)}</TableCell>
                     <TableCell className="text-slate-500">{line.gst_rate}%</TableCell>
                     <TableCell className="text-slate-900">{formatCurrency(line.line_total)}</TableCell>
