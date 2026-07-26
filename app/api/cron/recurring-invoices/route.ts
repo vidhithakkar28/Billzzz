@@ -7,8 +7,8 @@ import type { RecurrenceInterval } from "@/types/database";
 
 export const runtime = "nodejs";
 
-/** Clones due recurring invoice templates into new draft invoices for review, and advances each template's next_recurrence_date. Intended to be hit by a daily Render cron job. */
-export async function POST(request: Request) {
+/** Clones due recurring invoice templates into new draft invoices for review, and advances each template's next_recurrence_date. Hit daily by Vercel Cron (GET) or an external scheduler (POST). */
+async function handler(request: Request) {
   if (!isAuthorizedCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -95,3 +95,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ ok: true, created: createdCount });
 }
+
+export { handler as GET, handler as POST };

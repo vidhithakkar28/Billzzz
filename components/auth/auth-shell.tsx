@@ -23,7 +23,7 @@ export function AuthShell({
         <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/10 blur-3xl" />
         <div className="absolute -bottom-32 left-10 h-72 w-72 rounded-full bg-accent/10 blur-3xl" />
         <div className="relative">
-          <Logo inverted />
+          <Logo inverted className="text-5xl" />
         </div>
         <div className="relative space-y-8">
           <h1 className="text-3xl font-semibold leading-tight text-white text-balance">
@@ -48,7 +48,7 @@ export function AuthShell({
       <div className="flex w-full flex-col items-center justify-center px-4 py-12 lg:w-1/2">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex justify-center lg:hidden">
-            <Logo />
+            <Logo className="text-3xl" />
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-lg shadow-slate-200/50">
             <div className="mb-6">

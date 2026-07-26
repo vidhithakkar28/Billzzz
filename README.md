@@ -4,7 +4,7 @@ Standalone GST-compliant invoicing tool for Indian freelancers, consultants, and
 
 ## Stack
 
-- **Next.js 16** (App Router, TypeScript) on Render
+- **Next.js 16** (App Router, TypeScript) on Vercel
 - **Supabase** (Postgres + Auth) — one business per login, row-level security scoped to `auth.uid()`
 - **@react-pdf/renderer** for invoice PDFs
 - **Resend** for emailing invoices
@@ -72,18 +72,30 @@ This intentionally isn't automated recurring billing — that's a real gateway i
 
 See `.env.example` for the full list. `CRON_SECRET` is a value you make up — it's the shared secret the two cron routes check for. Nothing UPI-related needs an env var; it's all configured per-business in the app itself.
 
-## 7. Deploy (Render)
+## 7. Deploy (Vercel)
 
-This repo includes a [`render.yaml`](render.yaml) Blueprint that provisions the web app plus both cron jobs in one go.
+1. Push this repo to GitHub (already done if you're reading this from the deployed repo).
+2. Go to [vercel.com](https://vercel.com) → sign in with GitHub → **Add New → Project** → import this repo. Vercel auto-detects Next.js, no build config needed.
+3. Before the first deploy, add every env var from `.env.example` under **Settings → Environment Variables** (paste the real values from your `.env.local`), except:
+   - `NEXT_PUBLIC_APP_URL` — you don't know the final URL yet. Deploy once with a placeholder, then once Vercel gives you the real `https://<project>.vercel.app` (or your custom domain), update this var and redeploy (**Deployments → ⋯ → Redeploy**).
+4. That's it for cron — `vercel.json` in this repo already declares both cron jobs (daily overdue-check and recurring-invoices). Vercel runs them automatically once deployed; no separate service to configure, unlike Render. It authenticates using your `CRON_SECRET` env var automatically (Vercel's own convention — no extra header setup needed).
+5. Each business sets their own UPI ID in-app afterward — nothing payments-related needs setting at the Vercel/env-var level.
 
-1. Push this repo to GitHub (private or public).
-2. In the Render dashboard: **New → Blueprint**, connect the repo. Render reads `render.yaml` and proposes three services: `billzzz` (web), `billzzz-overdue-check` and `billzzz-recurring-invoices` (cron jobs).
-3. It'll prompt you for every `sync: false` env var per service. For `billzzz` (the web service), fill in the same values as `.env.local`, except:
-   - `NEXT_PUBLIC_APP_URL` — leave a placeholder for the first deploy (you don't know the Render URL yet), then update it to the real `https://billzzz-xxxx.onrender.com` (or your custom domain) once the service is live, and redeploy.
-4. For the two cron job services, set `APP_URL` to that same production URL and `CRON_SECRET` to the identical value used on the web service.
-5. Each business sets their own UPI ID in-app afterward — nothing payments-related needs setting at the Render/env-var level.
+Note: Vercel's Hobby (free) tier caps cron jobs to roughly once a day and may limit how many a project can have — both of ours are daily, so this should fit, but check Vercel's current limits if a cron job doesn't fire as expected.
 
-Render's free web service tier spins down after periods of inactivity — the first request after idling will be slow (cold start) while it spins back up.
+<details>
+<summary>Alternative: deploy on Render instead</summary>
+
+This repo also includes a [`render.yaml`](render.yaml) Blueprint if you'd rather use Render.
+
+1. In the Render dashboard: **New → Blueprint**, connect the repo. Render reads `render.yaml` and proposes three services: `billzzz` (web), `billzzz-overdue-check` and `billzzz-recurring-invoices` (cron jobs).
+2. It'll prompt you for every `sync: false` env var per service. For `billzzz` (the web service), fill in the same values as `.env.local`, except:
+   - `NEXT_PUBLIC_APP_URL` — leave a placeholder for the first deploy, then update it to the real `https://billzzz-xxxx.onrender.com` once live, and redeploy.
+3. For the two cron job services, set `APP_URL` to that same production URL and `CRON_SECRET` to the identical value used on the web service.
+
+Render's free web service tier spins down after periods of inactivity — the first request after idling will be slow (cold start) while it spins back up. Vercel's serverless functions don't have this problem, which is part of why it's the primary path now.
+
+</details>
 
 ## Scripts
 

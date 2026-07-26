@@ -10,7 +10,7 @@ export function Logo({ className, inverted = false }: { className?: string; inve
   return (
     <span
       className={cn(
-        "font-wordmark inline-flex items-center text-xl font-extrabold tracking-tight",
+        "font-wordmark inline-flex items-center text-2xl font-extrabold tracking-tight",
         inverted ? "text-white" : "text-ink",
         className,
       )}
